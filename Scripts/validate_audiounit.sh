@@ -56,9 +56,13 @@ elif [ "$2" == "rtsafe" ]
 then
   echo "testing for real time safety"
   sudo auval -v $TYPE $PUID $PMID -real-time-safety
+elif [ "$2" == "stress" ]
+then
+  echo "stress test (600s of multi-threaded param changes + render)"
+  auval -stress -v $TYPE $PUID $PMID
 else
   echo "regular tests"
-  auval -stress -v $TYPE $PUID $PMID
+  auval -v $TYPE $PUID $PMID
 fi
 
 exit
