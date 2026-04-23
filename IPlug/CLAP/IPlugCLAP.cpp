@@ -414,8 +414,22 @@ bool IPlugCLAP::stateSave(const clap_ostream* pStream) noexcept
   
   if (!SerializeState(chunk))
     return false;
-  
-  return pStream->write(pStream, chunk.GetData(), chunk.Size()) == chunk.Size();
+
+  // Per CLAP spec, stream->write() may return any value in [0, size] and must
+  // be called in a loop until everything is written or it returns <= 0.
+  // The clap-validator "state-buffered-streams" test caps writes at 23 bytes
+  // to catch plugins that assume a single write consumes the whole buffer.
+  const char* pData = reinterpret_cast<const char*>(chunk.GetData());
+  int64_t remaining = chunk.Size();
+  while (remaining > 0)
+  {
+    int64_t written = pStream->write(pStream, pData, remaining);
+    if (written <= 0)
+      return false;
+    pData += written;
+    remaining -= written;
+  }
+  return true;
 }
 
 bool IPlugCLAP::stateLoad(const clap_istream* pStream) noexcept
